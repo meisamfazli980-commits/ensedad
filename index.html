@@ -1,0 +1,83 @@
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیستم استعلام مأمور انسداد</title>
+    <style>
+        body { font-family: 'Tahoma', sans-serif; background-color: #eceff1; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); width: 100%; max-width: 450px; text-align: center; border-top: 8px solid #2c3e50; }
+        h2 { color: #2c3e50; margin-bottom: 25px; font-size: 22px; }
+        .input-group { margin-bottom: 20px; text-align: right; }
+        label { display: block; margin-bottom: 8px; color: #546e7a; font-size: 14px; font-weight: bold; }
+        input { width: 100%; padding: 12px; border: 2px solid #cfd8dc; border-radius: 10px; box-sizing: border-box; font-size: 18px; text-align: center; transition: 0.3s; }
+        input:focus { border-color: #3498db; outline: none; box-shadow: 0 0 8px rgba(52,152,219,0.3); }
+        button { width: 100%; padding: 14px; background-color: #2c3e50; color: white; border: none; border-radius: 10px; font-size: 18px; cursor: pointer; transition: 0.3s; margin-top: 10px; font-weight: bold; }
+        button:hover { background-color: #34495e; transform: translateY(-2px); }
+        #result { margin-top: 25px; padding: 20px; border-radius: 12px; display: none; text-align: right; line-height: 2; font-size: 16px; }
+        .success { background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+        .error { background-color: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+        .highlight { font-weight: bold; color: #1a237e; font-size: 17px; }
+        .info-label { color: #78909c; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>🔍 استعلام مأمور انسداد</h2>
+    <div class="input-group">
+        <label>کد مدرسه را وارد کنید:</label>
+        <input type="text" id="schoolCode" placeholder="مثلاً 102030">
+    </div>
+    <button onclick="searchOfficer()">جستجوی اطلاعات</button>
+    <div id="result"></div>
+</div>
+<script>
+    async function searchOfficer() {
+        const schoolInput = document.getElementById('schoolCode').value.trim();
+        const resultDiv = document.getElementById('result');
+        if (!schoolInput) {
+            showResult('لطفاً ابتدا کد مدرسه را وارد نمایید.', 'error');
+            return;
+        }
+        try {
+            const response = await fetch('data.csv');
+            if (!response.ok) throw new Error('فایل داده‌ها یافت نشد.');
+            const data = await response.text();
+            const rows = data.split('\n').slice(1); 
+            let found = false;
+            for (let row of rows) {
+                // تغییر اصلی اینجاست: حالا برنامه با نقطه-ویرگول (;) جدا می‌کند
+                const cols = row.split(';'); 
+                if (cols.length >= 4) {
+                    if (cols[0].trim() === schoolInput) {
+                        const schoolName = cols[1].trim();
+                        const officerName = cols[2].trim();
+                        const officerPhone = cols[3].trim();
+                        showResult(`
+                            <span class="info-label">مدرسه:</span> <span class="highlight">${schoolName}</span><br>
+                            <span class="info-label">مأمور انسداد:</span> <span class="highlight">${officerName}</span><br>
+                            <span class="info-label">شماره تماس:</span> <span class="highlight">${officerPhone}</span>
+                        `, 'success');
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) {
+                showResult('اطلاعاتی برای این کد مدرسه یافت نشد. لطفاً کد را مجدداً بررسی کنید.', 'error');
+            }
+        } catch (error) {
+            showResult('خطا در ارتباط با سرور. لطفاً کمی بعد تلاش کنید.', 'error');
+        }
+    }
+    function showResult(message, type) {
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = message;
+        resultDiv.className = type;
+        resultDiv.style.display = 'block';
+    }
+</script>
+</body>
+</html>
+```
