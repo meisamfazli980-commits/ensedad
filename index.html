@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیستم استعلام مأمور انسداد</title>
+    <style>
+        body { font-family: 'Tahoma', sans-serif; background-color: #eceff1; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); width: 100%; max-width: 450px; text-align: center; border-top: 8px solid #2c3e50; }
+        h2 { color: #2c3e50; margin-bottom: 25px; font-size: 22px; }
+        .input-group { margin-bottom: 20px; text-align: right; }
+        label { display: block; margin-bottom: 8px; color: #546e7a; font-size: 14px; font-weight: bold; }
+        input { width: 100%; padding: 12px; border: 2px solid #cfd8dc; border-radius: 10px; box-sizing: border-box; font-size: 18px; text-align: center; transition: 0.3s; }
+        input:focus { border-color: #3498db; outline: none; box-shadow: 0 0 8px rgba(52,152,219,0.3); }
+        button { width: 100%; padding: 14px; background-color: #2c3e50; color: white; border: none; border-radius: 10px; font-size: 18px; cursor: pointer; transition: 0.3s; margin-top: 10px; font-weight: bold; }
+        button:hover { background-color: #34495e; transform: translateY(-2px); }
+        #result { margin-top: 25px; padding: 20px; border-radius: 12px; display: none; text-align: right; line-height: 2; font-size: 16px; }
+        .success { background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+        .error { background-color: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+        .highlight { font-weight: bold; color: #1a237e; font-size: 17px; }
+        .info-label { color: #78909c; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>🔍 استعلام مأمور انسداد</h2>
+    <div class="input-group">
+        <label>کد مدرسه را وارد کنید:</label>
+        <input type="text" id="schoolCode" placeholder="مثلاً 15214400">
+    </div>
+    <button onclick="searchOfficer()">جستجوی اطلاعات</button>
+    <div id="result"></div>
+</div>
+<script>
+    // دیتابیس کامل استخراج شده از فایل اکسل جدید
+    const schoolData = [
+        { code: "15200809", name: "شهیدمرتضی کاظمی جیلارد", officer: "مهدیه حاج علیرضایی", phone: "9223842979" },
+        { code: "15201705", name: "شهیدبنت الهدی صدر", officer: "مهدیه حاج علیرضایی", phone: "9223842979" },
+        { code: "15202601", name: "حضرت علی (ع)", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "15203508", name: "17شهریورجابان", officer: "فاطمه رمضانی", phone: "9107863328" },
+        { code: "15203603", name: "امام صادق وادان", officer: "اختر ناصری", phone: "9011412519" },
+        { code: "15204108", name: "میرزاکوچک سربندان", officer: "فاطمه رمضانی", phone: "9107863328" },
+        { code: "15205004", name: "شهیددستغیب آبسرد", officer: "فاطمه دانشفر", phone: "9120274435" },
+        { code: "15207706", name: "شهیدامیرناصری", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "15207907", name: "شهیدحسن کریمی", officer: "اختر ناصری", phone: "9011412519" },
+        { code: "15208803", name: "شهیدنواب صفوی کوهان", officer: "فاطمه دانشفر", phone: "9120274435" },
+        { code: "15216806", name: "غیرانتفاعی بینش", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "15218704", name: "شهیدحسین علی اکبری", officer: "قاسم قاسم نژاد", phone: "9193952865" },
+        { code: "15218905", name: "شهیدفرامرزمحمدعلیخانی", officer: "خانم ایزدیار", phone: "9127962833" },
+        { code: "15219209", name: "شهیدامیرشعبانی", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "15220401", name: "شهیدعلی پورصادقی", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "15226104", name: "پویش", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "15228108", name: "نرگس", officer: "خانم مشهدی آقایی", phone: "9124895095" },
+        { code: "15232304", name: "امام سجاد (ع)", officer: "فاطمه رمضانی", phone: "9107863328" },
+        { code: "15232801", name: "عرفان", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "15233602", name: "حضرت آمنه", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "15234001", name: "حضرت معصومه (س)", officer: "مهدیه حاج علیرضایی", phone: "9223842979" },
+        { code: "15238201", name: "هومن متینی", officer: "خانم مشهدی آقایی", phone: "9124895095" },
+        { code: "15238506", name: "میلادنور", officer: "خانم مشهدی آقایی", phone: "9124895095" },
+        { code: "40965593", name: "معرفت", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "40965956", name: "لاله های انقلاب", officer: "خانم مشهدی آقایی", phone: "9124895095" },
+        { code: "40966350", name: "شهیدمسعودکرمانی", officer: "خانم ایزدیار", phone: "9127962833" },
+        { code: "40966791", name: "شهیدمدنی", officer: "خانم ایزدیار", phone: "9127962833" },
+        { code: "40972059", name: "پروانگان", officer: "اختر ناصری", phone: "9011412519" },
+        { code: "40975326", name: "بارقه نور", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "40978167", name: "مهدخت", officer: "خانم ایزدیار", phone: "9127962833" },
+        { code: "80013121", name: "زنده یاد خلیقی", officer: "فاطمه دانشفر", phone: "9120274435" },
+        { code: "80044396", name: "فرهنگ", officer: "فاطمه دانشفر", phone: "9120274435" },
+        { code: "80045728", name: "برکت پروین حکیم زاده", officer: "فاطمه رمضانی", phone: "9107863328" },
+        { code: "80045733", name: "شهید کریمی", officer: "اختر ناصری", phone: "9011412519" },
+        { code: "80045736", name: "سعادت", officer: "عباس امیری", phone: "9128331224" },
+        { code: "80045738", name: "تسنیم", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "80045744", name: "کوثر", officer: "خانم مشهدی آقایی", phone: "9124895095" },
+        { code: "80045745", name: "شهیدحاج آقایی", officer: "اختر ناصری", phone: "9011412519" },
+        { code: "80046961", name: "سما دماوند", officer: "عباس امیری", phone: "9128331224" },
+        { code: "80047031", name: "صادق اندیشان", officer: "عباس امیری", phone: "9128331224" },
+        { code: "80047351", name: "بارقه ی نور", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "80049115", name: "احمد طلاچیان", officer: "مهدیه حاج علیرضایی", phone: "9223842979" },
+        { code: "80062118", name: "قدسیه 3", officer: "سالار درویش متولی", phone: "9124200509" },
+        { code: "95062080", name: "آئین زهرا", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "95119486", name: "برادران شهیدصدیفی", officer: "خانم مشهدی آقایی", phone: "9124895095" },
+        { code: "95119490", name: "شهیدعلیجانی", officer: "عباس امیری", phone: "9128331224" },
+        { code: "95119500", name: "شهیداکبری", officer: "خانم ایزدیار", phone: "9127962833" },
+        { code: "95130344", name: "حضرت زهرا(س)", officer: "فاطمه دانشفر", phone: "9120274435" },
+        { code: "95138143", name: "شهدای موتلفه اسلامی", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "95146344", name: "خواهران بابایی", officer: "نرگس عزیزیان", phone: "9127493924" },
+        { code: "95146359", name: "شهیدمحمدرضاغلامی", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "96014111", name: "فاطمه شعبان", officer: "مهدیه حاج علیرضایی", phone: "9223842979" },
+        { code: "96014209", name: "نور مشاء 1", officer: "عباس امیری", phone: "9128331224" },
+        { code: "96014211", name: "دکتر جمال سادات گوشه", officer: "حامد مرشدی", phone: "9125941404" },
+        { code: "96014586", name: "امام محمد تقی (ع)", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "96016500", name: "شهید سید سالار حسینی", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "96016588", name: "شهید اسماعیل علی عسگری", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "96017751", name: "حضرت ابوالفضل", officer: "علیرضا طاهری", phone: "9128200208" },
+        { code: "96018616", name: "آئین زهرا 2", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "96019531", name: "شهید مجتبی کاکل قمی", officer: "خانم مشهدی آقایی", phone: "9124895095" },
+        { code: "96024461", name: "امام رضا(ع)", officer: "علیرضا طاهری", phone: "9128200208" },
+        { code: "96035374", name: "جوادالائمه (ع)", officer: "علیرضا طاهری", phone: "9128200208" },
+        { code: "96037479", name: "صالح", officer: "مهدیه حاج علیرضایی", phone: "9223842979" },
+        { code: "96065484", name: "قمربنی هاشم", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "96065485", name: "شهدای بیدک", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "96081127", name: "آئین نبی (ص)", officer: "قاسم قاسم نژاد", phone: "9193952865" },
+        { code: "96101631", name: "سماء", officer: "خانم مزینی", phone: "9120679580" },
+        { code: "96105191", name: "میلادنور 2", officer: "آزاده قرائی", phone: "9127963652" },
+        { code: "96105978", name: "بینش", officer: "خانم مشهدی آقایی", phone: "9124895095" },
+        { code: "40977242", name: "بارقه نور", officer: "سید حسین حسینی", phone: "9128440855" },
+        { code: "80045734", name: "شهید حاج آقایی", officer: "اختر ناصری", phone: "9011412519" },
+        { code: "80045740", name: "شهید کریمی", officer: "اختر ناصری", phone: "9011412519" },
+        { code: "80045741", name: "عفاف", officer: "نرگس عزیزیان", phone: "9127493924" },
+        { code: "80046960", name: "سما دماوند", officer: "سید حسین حسینی", phone: "9128440855" },
+        { code: "80054329", name: "قدسیه", officer: "سالار درویش متولی", phone: "9124200509" },
+        { code: "80054334", name: "شهید بهشتی 4", officer: "سالار درویش متولی", phone: "9124200509" },
+        { code: "80064051", name: "سما", officer: "نرگس عزیزیان", phone: "9127493924" },
+        { code: "80064185", name: "آیین نبی", officer: "نرگس عزیزیان", phone: "9127493924" },
+        { code: "95118978", name: "ولیعصر(عج)", officer: "علیرضا طاهری", phone: "9128200208" },
+        { code: "95118983", name: "شهیدشیخ فضل اله نوری", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "95118989", name: "انقلاب", officer: "اختر ناصری", phone: "9011412519" },
+        { code: "95118992", name: "شهیدآیت سربندان", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "95119006", name: "شهدای موتلفه اسلامی", officer: "سید حسین حسینی", phone: "9128440855" },
+        { code: "95119009", name: "نرگس", officer: "علیرضا طاهری", phone: "9128200208" },
+        { code: "95119012", name: "بینش", officer: "نرگس عزیزیان", phone: "9127493924" },
+        { code: "95119014", name: "حضرت معصومه (س)", officer: "سید حسین حسینی", phone: "9128440855" },
+        { code: "95119044", name: "سمیه", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "95119051", name: "سودابه افخمی", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "95119054", name: "حضرت زهرا(س)", officer: "فاطمه دانشفر", phone: "9120274435" },
+        { code: "95119061", name: "شهیدکلانتری", officer: "حامد مرشدی", phone: "9125941404" },
+        { code: "95119065", name: "شهیدغفاری", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "95119077", name: "درویشیان", officer: "علیرضا طاهری", phone: "9128200208" },
+        { code: "95119079", name: "احمدابراهیمی", officer: "نرگس عزیزیان", phone: "9127493924" },
+        { code: "95119081", name: "حضرت خدیجه", officer: "سید حسین حسینی", phone: "9128440855" },
+        { code: "95119082", name: "پویش", officer: "سید حسین حسینی", phone: "9128440855" },
+        { code: "95119091", name: "شهیددکترچمران", officer: "علیرضا طاهری", phone: "9128200208" },
+        { code: "95138144", name: "آئین زهرا(س)", officer: "سید حسین حسینی", phone: "9128440855" },
+        { code: "96014627", name: "نور مشاء2", officer: "عباس امیری", phone: "9128331224" },
+        { code: "96017826", name: "حضرت ابوالفضل 1", officer: "علیرضا طاهری", phone: "9128200208" },
+        { code: "96027543", name: "شهید مطهری", officer: "مهسا آقایی", phone: "9121323572" },
+        { code: "96121064", name: "سردار سلیمانی", officer: "نرگس عزیزیان", phone: "9127493924" },
+        { code: "15214400", name: "امام خمینی", officer: "معصومه محمدی", phone: "9124761410" },
+        { code: "15214601", name: "شهیددکترمحمدجوادباهنر", officer: "الهام شفیعی", phone: "9122178152" },
+        { code: "15215106", name: "شهید هاشمی نژاد", officer: "مهسا آقایی", phone: "9121323572" },
+        { code: "15219401", name: "مریم عذرا", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "15226305", name: "نرگس", officer: "الهام شفیعی", phone: "9122178152" },
+        { code: "15227901", name: "حضرت فاطمه (س)", officer: "حامد مرشدی", phone: "9125941404" },
+        { code: "15231704", name: "زهره خبازی", officer: "معصومه محمدی", phone: "9124761410" },
+        { code: "40978154", name: "ادیبان نو", officer: "الهام شفیعی", phone: "9122178152" },
+        { code: "95013885", name: "شهدای مؤتلفه اسلامی", officer: "الهام شفیعی", phone: "9122178152" },
+        { code: "95063379", name: "نمونه دولتی امام خمینی(ره)", officer: "معصومه محمدی", phone: "9124761410" },
+        { code: "95119101", name: "حضرت رقیه(س)", officer: "قاسم قاسم نژاد", phone: "9193952865" },
+        { code: "96012982", name: "حاج عبداله توسلی", officer: "الهام شفیعی", phone: "9122178152" },
+        { code: "96038731", name: "بینش", officer: "الهام شفیعی", phone: "9122178152" },
+        { code: "96101008", name: "آیین زهرا (س)", officer: "معصومه محمدی", phone: "9124761410" },
+        { code: "15215307", name: "دکترمحمودحسابی 1فنی و حرفه ای", officer: "لیلا محمدی", phone: "9192990395" },
+        { code: "40965175", name: "پروین اعتصامی", officer: "حامد مرشدی", phone: "9125941404" },
+        { code: "80045735", name: "آفرینش", officer: "خانم شکرالهی", phone: "9122840596" },
+        { code: "80052919", name: "شهدای هسته ای", officer: "خانم شکرالهی", phone: "9122840596" },
+        { code: "80058317", name: "شهیده فائزه رحیمی", officer: "لیلا محمدی", phone: "9192990395" },
+        { code: "80058318", name: "شهید رضا نیکونژاد", officer: "لیلا محمدی", phone: "9192990395" },
+        { code: "96085438", name: "شهید رجایی", officer: "مهسا آقایی", phone: "9121323572" },
+        { code: "96085439", name: "دانش نیا", officer: "لیلا محمدی", phone: "9192990395" },
+        { code: "96085440", name: "زینبیه", officer: "لیلا محمدی", phone: "9192990395" },
+        { code: "96085441", name: "احمدی روشن", officer: "لیلا محمدی", phone: "9192990395" },
+        { code: "15218207", name: "دکترمحمودحسابی 2(کارودانش)", officer: "خانم شکرالهی", phone: "9122840596" },
+        { code: "15229205", name: "حضرت زینب", officer: "خانم شکرالهی", phone: "9122840596" },
+        { code: "95030301", name: "شهیدرجائی", officer: "مهسا آقایی", phone: "9121323572" },
+        { code: "95052632", name: "مریم عذرا", officer: "خانم فتاحیان", phone: "9188193884" },
+        { code: "95138142", name: "شهیدمفتح", officer: "مهسا آقایی", phone: "9121323572" },
+        { code: "96019173", name: "حضرت فاطمه (س) 1", officer: "حامد مرشدی", phone: "9125941404" }
+    ];
+    function searchOfficer() {
+        const schoolInput = document.getElementById('schoolCode').value.trim();
+        const resultDiv = document.getElementById('result');
+        if (!schoolInput) {
+            showResult('لطفاً ابتدا کد مدرسه را وارد نمایید.', 'error');
+            return;
+        }
+        const record = schoolData.find(item => item.code === schoolInput);
+        if (record) {
+            showResult(`
+                <span class="info-label">مدرسه:</span> <span class="highlight">${record.name}</span><br>
+                <span class="info-label">مأمور انسداد:</span> <span class="highlight">${record.officer}</span><br>
+                <span class="info-label">شماره تماس:</span> <span class="highlight">${record.phone}</span>
+            `, 'success');
+        } else {
+            showResult('اطلاعاتی برای این کد مدرسه یافت نشد. لطفاً کد را مجدداً بررسی کنید.', 'error');
+        }
+    }
+    function showResult(message, type) {
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = message;
+        resultDiv.className = type;
+        resultDiv.style.display = 'block';
+    }
+</script>
+</body>
+</html>
